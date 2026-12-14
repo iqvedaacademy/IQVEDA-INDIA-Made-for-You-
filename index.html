@@ -27,6 +27,40 @@
       color: var(--text);
     }
 
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(135deg, #0f294a 0%, #1e3a8a 100%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 24px;
+      border-top: 5px solid var(--gold);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .login-card h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      color: var(--navy);
+    }
+
+    .login-card p {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .app-shell { display: none; }
+    .app-shell.active { display: block; }
+
     .topbar {
       background: var(--navy);
       color: #ffffff;
@@ -55,6 +89,7 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
+      align-items: center;
     }
 
     .tab-btn {
@@ -171,7 +206,8 @@
       background: var(--blue);
     }
 
-    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { opacity: 0.92; }
     .btn-green { background: var(--green); }
     .btn-red { background: var(--red); }
     .btn-navy { background: var(--navy); }
@@ -295,6 +331,13 @@
       margin-top: 12px;
     }
 
+    .status-pill {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
     @media (max-width: 900px) {
       .grid-2 { grid-template-columns: 1fr; }
       .months-grid { grid-template-columns: repeat(3, 1fr); }
@@ -314,372 +357,457 @@
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand">
-      <h1>IQVEDA INDIA - DEVELOPMENT</h1>
-      <p>Admission, Fees & Daily Expense Management System</p>
-    </div>
-    <div class="nav-tabs">
-      <button class="tab-btn active" data-tab="dashboard" type="button">Dashboard</button>
-      <button class="tab-btn" data-tab="admission" type="button">Student Admission</button>
-      <button class="tab-btn" data-tab="fees" type="button">Fees & Bill</button>
-      <button class="tab-btn" data-tab="expenses" type="button">Day-by-Day Expenses</button>
+  <div class="login-wrap" id="loginScreen">
+    <div class="login-card">
+      <h2>IQVEDA INDIA - DEVELOPMENT</h2>
+      <p>Sign in to access management dashboard</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUser">Username</label>
+          <input type="text" id="loginUser" placeholder="Enter username" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Password</label>
+          <input type="password" id="loginPass" placeholder="Enter password" required />
+        </div>
+        <button class="btn btn-navy" id="loginBtn" type="submit" style="width:100%;">Login</button>
+        <div class="status-pill" id="loginStatus"></div>
+      </form>
     </div>
   </div>
 
-  <div class="container">
-    <!-- DASHBOARD SECTION -->
-    <section class="section active" id="sec-dashboard">
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-label">Total Income (Admission + Fees)</div>
-          <div class="stat-val income-txt" id="dashIncome">₹0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Total Expenditure (Day-by-Day)</div>
-          <div class="stat-val expense-txt" id="dashExpense">₹0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Net Balance (Income - Expenditure)</div>
-          <div class="stat-val balance-txt" id="dashBalance">₹0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Total Students</div>
-          <div class="stat-val" id="dashStudents">0</div>
-        </div>
+  <div class="app-shell" id="appShell">
+    <div class="topbar">
+      <div class="brand">
+        <h1>IQVEDA INDIA - DEVELOPMENT</h1>
+        <p>Admission, Fees & Daily Expense Management System (Google Sheet Sync)</p>
       </div>
-
-      <div class="card">
-        <h2>Backup & Restore</h2>
-        <div class="action-row">
-          <button class="btn btn-navy" id="exportJsonBtn" type="button">Download JSON Backup</button>
-          <label class="btn btn-green" style="margin:0;cursor:pointer;">
-            Restore JSON Backup
-            <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
-          </label>
-        </div>
+      <div class="nav-tabs">
+        <button class="tab-btn active" data-tab="dashboard" type="button">Dashboard</button>
+        <button class="tab-btn" data-tab="admission" type="button">Student Admission</button>
+        <button class="tab-btn" data-tab="fees" type="button">Fees & Bill</button>
+        <button class="tab-btn" data-tab="expenses" type="button">Day-by-Day Expenses</button>
+        <button class="tab-btn" id="syncBtn" type="button">Sync</button>
+        <button class="btn btn-red btn-sm" id="logoutBtn" type="button">Logout</button>
       </div>
+    </div>
 
-      <div class="card">
-        <h2>Recent Income & Expenditure</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Details</th>
-                <th>Amount (₹)</th>
-              </tr>
-            </thead>
-            <tbody id="dashRecentBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- STUDENT ADMISSION SECTION -->
-    <section class="section" id="sec-admission">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Student Admission Form</h2>
-          <form id="admissionForm">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="admStudentId">Auto Student ID</label>
-                <input type="text" id="admStudentId" readonly style="background:#f8fafc;font-weight:700;" />
-              </div>
-              <div class="form-group">
-                <label for="admDate">Admission Date</label>
-                <input type="date" id="admDate" required />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="admName">Student Name</label>
-              <input type="text" id="admName" placeholder="Enter student name" required />
-            </div>
-
-            <div class="form-group">
-              <label for="admGuardian">Guardian Name</label>
-              <input type="text" id="admGuardian" placeholder="Enter guardian name" required />
-            </div>
-
-            <div class="form-group">
-              <label for="admMobile">Mobile Number</label>
-              <input type="tel" id="admMobile" placeholder="Enter mobile number" required />
-            </div>
-
-            <div class="form-group">
-              <label for="admAddress">Address</label>
-              <textarea id="admAddress" placeholder="Enter full address" required></textarea>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label for="admFee">Admission Fees (₹)</label>
-                <input type="number" id="admFee" min="0" value="0" required />
-              </div>
-              <div class="form-group">
-                <label for="admMonthlyFee">Monthly Fees (₹)</label>
-                <input type="number" id="admMonthlyFee" min="0" value="0" required />
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label for="admDiscount">Discount Fees (₹)</label>
-                <input type="number" id="admDiscount" min="0" value="0" />
-              </div>
-              <div class="form-group">
-                <label for="admPhoto">Student Image</label>
-                <input type="file" id="admPhoto" accept="image/*" />
-              </div>
-            </div>
-
-            <div class="form-group" style="display:flex;align-items:center;gap:12px;">
-              <div class="photo-box" id="admPhotoPreview">No Photo</div>
-              <div style="font-size:12px;color:#475569;">
-                Net admission fee (Admission Fees - Discount Fees) is recorded in Income.
-              </div>
-            </div>
-
-            <div class="action-row">
-              <button class="btn btn-green" type="submit">Save Admission</button>
-              <button class="btn" type="button" id="clearAdmBtn" style="background:#64748b;">Clear</button>
-            </div>
-          </form>
+    <div class="container">
+      <section class="section active" id="sec-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Income (Admission + Fees)</div>
+            <div class="stat-val income-txt" id="dashIncome">₹0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Expenditure (Day-by-Day)</div>
+            <div class="stat-val expense-txt" id="dashExpense">₹0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Net Balance (Income - Expenditure)</div>
+            <div class="stat-val balance-txt" id="dashBalance">₹0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Total Students</div>
+            <div class="stat-val" id="dashStudents">0</div>
+          </div>
         </div>
 
         <div class="card">
-          <h2>Students List</h2>
-          <div class="form-group">
-            <input type="text" id="studentSearch" placeholder="Search by ID, Name, or Mobile..." />
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Photo</th>
-                  <th>ID & Name</th>
-                  <th>Guardian & Mobile</th>
-                  <th>Fees</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="studentTableBody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FEES & BILL SECTION -->
-    <section class="section" id="sec-fees">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Generate Fees Bill</h2>
-          <div class="form-group">
-            <label for="feeStudentSelect">Select Student</label>
-            <select id="feeStudentSelect"></select>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="feeBillDate">Bill Date</label>
-              <input type="date" id="feeBillDate" />
-            </div>
-            <div class="form-group">
-              <label for="feePerMonth">Monthly Fee (₹)</label>
-              <input type="number" id="feePerMonth" min="0" value="0" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Select Months Paying For</label>
-            <div class="months-grid" id="monthsGrid"></div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="feeLateFine">Late Fine (₹)</label>
-              <input type="number" id="feeLateFine" min="0" value="0" />
-            </div>
-            <div class="form-group">
-              <label for="feeDiscount">Discount (₹)</label>
-              <input type="number" id="feeDiscount" min="0" value="0" />
-            </div>
-          </div>
-
+          <h2>Backup & Sync</h2>
           <div class="action-row">
-            <button class="btn btn-green" id="saveFeeBillBtn" type="button">Save Bill</button>
-            <button class="btn btn-navy" id="printBillBtn" type="button">Print Bill</button>
+            <button class="btn btn-navy" id="exportJsonBtn" type="button">Download JSON Backup</button>
+            <button class="btn btn-green" id="refreshSheetBtn" type="button">Refresh From Google Sheet</button>
           </div>
-        </div>
-
-        <div>
-          <div class="bill-sheet" id="billPrintArea">
-            <div class="bill-top">
-              <div>
-                <h3>IQVEDA INDIA - DEVELOPMENT</h3>
-                <p><strong>FEES BILL / RECEIPT</strong></p>
-              </div>
-              <div class="photo-box" id="billPhotoBox">No Photo</div>
-            </div>
-
-            <div class="bill-meta">
-              <div><strong>Student ID:</strong> <span id="billStuId">-</span></div>
-              <div><strong>Bill Date:</strong> <span id="billDateText">-</span></div>
-              <div><strong>Student Name:</strong> <span id="billStuName">-</span></div>
-              <div><strong>Mobile:</strong> <span id="billStuMobile">-</span></div>
-              <div><strong>Guardian:</strong> <span id="billStuGuardian">-</span></div>
-              <div><strong>Address:</strong> <span id="billStuAddress">-</span></div>
-            </div>
-
-            <div style="font-size:13px;margin-bottom:10px;">
-              <strong>Months Selected:</strong> <span id="billMonthsText">None selected</span>
-            </div>
-
-            <div class="bill-summary">
-              <div><span>Monthly Fees Subtotal:</span><span id="billSubTotal">₹0</span></div>
-              <div><span>Late Fine:</span><span id="billLateFineText">₹0</span></div>
-              <div><span>Discount:</span><span id="billDiscountText">₹0</span></div>
-              <div class="bill-total"><span>Total Fees Bill:</span><span id="billGrandTotal">₹0</span></div>
-            </div>
-          </div>
-
-          <div class="card" style="margin-top:16px;">
-            <h2>Saved Fees Bills</h2>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Student</th>
-                    <th>Months</th>
-                    <th>Total (₹)</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody id="feeBillsBody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- DAY-BY-DAY EXPENSES SECTION -->
-    <section class="section" id="sec-expenses">
-      <div class="grid-2">
-        <div class="card">
-          <h2>Add Daily Expense</h2>
-          <form id="expenseForm">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="expDate">Date</label>
-                <input type="date" id="expDate" required />
-              </div>
-              <div class="form-group">
-                <label for="expCategory">Category</label>
-                <select id="expCategory">
-                  <option value="Rent & Utility">Rent & Utility</option>
-                  <option value="Stationery & Print">Stationery & Print</option>
-                  <option value="Lab & Kits">Lab & Kits</option>
-                  <option value="Staff & Salary">Staff & Salary</option>
-                  <option value="Miscellaneous">Miscellaneous</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label for="expTitle">Expense Details</label>
-              <input type="text" id="expTitle" placeholder="Enter expense reason" required />
-            </div>
-
-            <div class="form-group">
-              <label for="expAmount">Amount (₹)</label>
-              <input type="number" id="expAmount" min="1" placeholder="Enter amount" required />
-            </div>
-
-            <button class="btn btn-red" type="submit">Add Expense</button>
-          </form>
+          <div class="status-pill" id="syncStatus">Ready</div>
         </div>
 
         <div class="card">
-          <h2>Day-by-Day Expenses</h2>
-          <div class="form-row" style="margin-bottom:10px;">
-            <div class="form-group" style="margin:0;">
-              <label for="expFilterDate">Filter by Date</label>
-              <input type="date" id="expFilterDate" />
-            </div>
-            <div class="form-group" style="margin:0;display:flex;align-items:flex-end;">
-              <button class="btn btn-sm" type="button" id="clearExpFilterBtn" style="background:#64748b;">All Dates</button>
-            </div>
-          </div>
+          <h2>Recent Income & Expenditure</h2>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th>Category</th>
+                  <th>Type</th>
                   <th>Details</th>
                   <th>Amount (₹)</th>
-                  <th>Action</th>
                 </tr>
               </thead>
-              <tbody id="expenseTableBody"></tbody>
+              <tbody id="dashRecentBody"></tbody>
             </table>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <section class="section" id="sec-admission">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Student Admission Form</h2>
+            <form id="admissionForm">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="admStudentId">Auto Student ID</label>
+                  <input type="text" id="admStudentId" readonly style="background:#f8fafc;font-weight:700;" />
+                </div>
+                <div class="form-group">
+                  <label for="admDate">Admission Date</label>
+                  <input type="date" id="admDate" required />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="admName">Student Name</label>
+                <input type="text" id="admName" placeholder="Enter student name" required />
+              </div>
+
+              <div class="form-group">
+                <label for="admGuardian">Guardian Name</label>
+                <input type="text" id="admGuardian" placeholder="Enter guardian name" required />
+              </div>
+
+              <div class="form-group">
+                <label for="admMobile">Mobile Number</label>
+                <input type="tel" id="admMobile" placeholder="Enter mobile number" required />
+              </div>
+
+              <div class="form-group">
+                <label for="admAddress">Address</label>
+                <textarea id="admAddress" placeholder="Enter full address" required></textarea>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="admFee">Admission Fees (₹)</label>
+                  <input type="number" id="admFee" min="0" value="0" required />
+                </div>
+                <div class="form-group">
+                  <label for="admMonthlyFee">Monthly Fees (₹)</label>
+                  <input type="number" id="admMonthlyFee" min="0" value="0" required />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="admDiscount">Discount Fees (₹)</label>
+                  <input type="number" id="admDiscount" min="0" value="0" />
+                </div>
+                <div class="form-group">
+                  <label for="admPhoto">Student Image</label>
+                  <input type="file" id="admPhoto" accept="image/*" />
+                </div>
+              </div>
+
+              <div class="form-group" style="display:flex;align-items:center;gap:12px;">
+                <div class="photo-box" id="admPhotoPreview">No Photo</div>
+                <div style="font-size:12px;color:#475569;">
+                  Photo is auto-resized for Google Sheet storage.
+                </div>
+              </div>
+
+              <div class="action-row">
+                <button class="btn btn-green" id="saveAdmBtn" type="submit">Save Admission</button>
+                <button class="btn" type="button" id="clearAdmBtn" style="background:#64748b;">Clear</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Students List</h2>
+            <div class="form-group">
+              <input type="text" id="studentSearch" placeholder="Search by ID, Name, or Mobile..." />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Photo</th>
+                    <th>ID & Name</th>
+                    <th>Guardian & Mobile</th>
+                    <th>Fees</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="studentTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-fees">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Generate Fees Bill</h2>
+            <div class="form-group">
+              <label for="feeStudentSelect">Select Student</label>
+              <select id="feeStudentSelect"></select>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="feeBillDate">Bill Date</label>
+                <input type="date" id="feeBillDate" />
+              </div>
+              <div class="form-group">
+                <label for="feePerMonth">Monthly Fee (₹)</label>
+                <input type="number" id="feePerMonth" min="0" value="0" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Select Months Paying For</label>
+              <div class="months-grid" id="monthsGrid"></div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="feeLateFine">Late Fine (₹)</label>
+                <input type="number" id="feeLateFine" min="0" value="0" />
+              </div>
+              <div class="form-group">
+                <label for="feeDiscount">Discount (₹)</label>
+                <input type="number" id="feeDiscount" min="0" value="0" />
+              </div>
+            </div>
+
+            <div class="action-row">
+              <button class="btn btn-green" id="saveFeeBillBtn" type="button">Save Bill</button>
+              <button class="btn btn-navy" id="printBillBtn" type="button">Print Bill</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="bill-sheet" id="billPrintArea">
+              <div class="bill-top">
+                <div>
+                  <h3>IQVEDA INDIA - DEVELOPMENT</h3>
+                  <p><strong>FEES BILL / RECEIPT</strong></p>
+                </div>
+                <div class="photo-box" id="billPhotoBox">No Photo</div>
+              </div>
+
+              <div class="bill-meta">
+                <div><strong>Student ID:</strong> <span id="billStuId">-</span></div>
+                <div><strong>Bill Date:</strong> <span id="billDateText">-</span></div>
+                <div><strong>Student Name:</strong> <span id="billStuName">-</span></div>
+                <div><strong>Mobile:</strong> <span id="billStuMobile">-</span></div>
+                <div><strong>Guardian:</strong> <span id="billStuGuardian">-</span></div>
+                <div><strong>Address:</strong> <span id="billStuAddress">-</span></div>
+              </div>
+
+              <div style="font-size:13px;margin-bottom:10px;">
+                <strong>Months Selected:</strong> <span id="billMonthsText">None selected</span>
+              </div>
+
+              <div class="bill-summary">
+                <div><span>Monthly Fees Subtotal:</span><span id="billSubTotal">₹0</span></div>
+                <div><span>Late Fine:</span><span id="billLateFineText">₹0</span></div>
+                <div><span>Discount:</span><span id="billDiscountText">₹0</span></div>
+                <div class="bill-total"><span>Total Fees Bill:</span><span id="billGrandTotal">₹0</span></div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:16px;">
+              <h2>Saved Fees Bills</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Student</th>
+                      <th>Months</th>
+                      <th>Total (₹)</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="feeBillsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="sec-expenses">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Add Daily Expense</h2>
+            <form id="expenseForm">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="expDate">Date</label>
+                  <input type="date" id="expDate" required />
+                </div>
+                <div class="form-group">
+                  <label for="expCategory">Category</label>
+                  <select id="expCategory">
+                    <option value="Rent & Utility">Rent & Utility</option>
+                    <option value="Stationery & Print">Stationery & Print</option>
+                    <option value="Lab & Kits">Lab & Kits</option>
+                    <option value="Staff & Salary">Staff & Salary</option>
+                    <option value="Miscellaneous">Miscellaneous</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="expTitle">Expense Details</label>
+                <input type="text" id="expTitle" placeholder="Enter expense reason" required />
+              </div>
+
+              <div class="form-group">
+                <label for="expAmount">Amount (₹)</label>
+                <input type="number" id="expAmount" min="1" placeholder="Enter amount" required />
+              </div>
+
+              <button class="btn btn-red" id="saveExpBtn" type="submit">Add Expense</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Day-by-Day Expenses</h2>
+            <div class="form-row" style="margin-bottom:10px;">
+              <div class="form-group" style="margin:0;">
+                <label for="expFilterDate">Filter by Date</label>
+                <input type="date" id="expFilterDate" />
+              </div>
+              <div class="form-group" style="margin:0;display:flex;align-items:flex-end;">
+                <button class="btn btn-sm" type="button" id="clearExpFilterBtn" style="background:#64748b;">All Dates</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Details</th>
+                    <th>Amount (₹)</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="expenseTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 
   <script>
     (function () {
-      const STORAGE_KEY = "iqveda_india_development_v1";
+      const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxl8onyJy2f0-4DYugFuU1SiuaL5RHtjW6cH7ZzNAEHrhhBrOYWpL5glpJDVC3zTQtlCw/exec";
+      const AUTH_KEY = "iqveda_dev_logged_in_v1";
       const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-      let state = loadState();
+      let state = { students: [], feeBills: [], expenses: [] };
       let currentPhotoData = "";
-
-      function defaultState() {
-        return {
-          students: [],
-          feeBills: [],
-          expenses: []
-        };
-      }
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return defaultState();
-          const parsed = JSON.parse(raw);
-          return {
-            students: Array.isArray(parsed.students) ? parsed.students : [],
-            feeBills: Array.isArray(parsed.feeBills) ? parsed.feeBills : [],
-            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : []
-          };
-        } catch (e) {
-          return defaultState();
-        }
-      }
-
-      function saveState() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        renderAll();
-      }
 
       function todayISO() {
         return new Date().toISOString().slice(0, 10);
       }
 
       function fmtINR(num) {
-        const val = Number(num) || 0;
-        return "₹" + val.toLocaleString("en-IN");
+        return "₹" + (Number(num) || 0).toLocaleString("en-IN");
       }
+
+      function setSyncStatus(msg) {
+        const el = document.getElementById("syncStatus");
+        if (el) el.textContent = msg;
+      }
+
+      function ensureScriptUrl() {
+        if (!SCRIPT_URL || SCRIPT_URL.indexOf("PASTE_YOUR_WEB_APP_URL_HERE") !== -1) {
+          alert("Please paste your Google Apps Script Web App URL in SCRIPT_URL inside index.html.");
+          return false;
+        }
+        return true;
+      }
+
+      async function apiGet(paramsObj) {
+        const url = new URL(SCRIPT_URL);
+        Object.keys(paramsObj || {}).forEach(function (k) {
+          url.searchParams.set(k, paramsObj[k]);
+        });
+        const res = await fetch(url.toString());
+        return await res.json();
+      }
+
+      async function apiPost(payload) {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      }
+
+      function showApp() {
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("appShell").classList.add("active");
+        loadFromSheet();
+      }
+
+      function showLogin() {
+        sessionStorage.removeItem(AUTH_KEY);
+        document.getElementById("appShell").classList.remove("active");
+        document.getElementById("loginScreen").style.display = "flex";
+      }
+
+      document.getElementById("loginForm").addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!ensureScriptUrl()) return;
+
+        const btn = document.getElementById("loginBtn");
+        const status = document.getElementById("loginStatus");
+        const username = document.getElementById("loginUser").value.trim();
+        const password = document.getElementById("loginPass").value.trim();
+
+        btn.disabled = true;
+        status.textContent = "Verifying login...";
+        try {
+          const data = await apiGet({ action: "login", username, password });
+          if (data && data.ok) {
+            sessionStorage.setItem(AUTH_KEY, "1");
+            status.textContent = "";
+            showApp();
+          } else {
+            status.textContent = "Invalid username or password.";
+          }
+        } catch (err) {
+          status.textContent = "Connection error. Check Web App URL & access.";
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", showLogin);
+
+      async function loadFromSheet() {
+        if (!ensureScriptUrl()) return;
+        setSyncStatus("Loading data from Google Sheet...");
+        try {
+          const data = await apiGet({ action: "loadAll" });
+          if (data && data.ok) {
+            state = {
+              students: Array.isArray(data.students) ? data.students : [],
+              feeBills: Array.isArray(data.feeBills) ? data.feeBills : [],
+              expenses: Array.isArray(data.expenses) ? data.expenses : []
+            };
+            renderAll();
+            setSyncStatus("Synced with Google Sheet (" + new Date().toLocaleTimeString() + ")");
+          } else {
+            setSyncStatus("Failed to load sheet data.");
+          }
+        } catch (err) {
+          setSyncStatus("Sync error. Check deployment permission.");
+        }
+      }
+
+      document.getElementById("syncBtn").addEventListener("click", loadFromSheet);
+      document.getElementById("refreshSheetBtn").addEventListener("click", loadFromSheet);
 
       function generateStudentId() {
         const year = new Date().getFullYear();
@@ -687,9 +815,9 @@
         return `IQV-${year}-${String(num).padStart(4, "0")}`;
       }
 
-      document.querySelectorAll(".tab-btn").forEach(function (btn) {
+      document.querySelectorAll(".tab-btn[data-tab]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+          document.querySelectorAll(".tab-btn[data-tab]").forEach(function (b) { b.classList.remove("active"); });
           document.querySelectorAll(".section").forEach(function (s) { s.classList.remove("active"); });
           btn.classList.add("active");
           document.getElementById("sec-" + btn.dataset.tab).classList.add("active");
@@ -705,15 +833,39 @@
         `;
       }).join("");
 
+      function compressImageFile(file, maxSize, quality, cb) {
+        const reader = new FileReader();
+        reader.onload = function () {
+          const img = new Image();
+          img.onload = function () {
+            let w = img.width;
+            let h = img.height;
+            if (w > h && w > maxSize) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            } else if (h >= w && h > maxSize) {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            cb(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
       document.getElementById("admPhoto").addEventListener("change", function (e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function () {
-          currentPhotoData = reader.result;
+        compressImageFile(file, 240, 0.7, function (dataUrl) {
+          currentPhotoData = dataUrl;
           document.getElementById("admPhotoPreview").innerHTML = `<img src="${currentPhotoData}" alt="Student" />`;
-        };
-        reader.readAsDataURL(file);
+        });
       });
 
       function resetAdmissionForm() {
@@ -729,8 +881,14 @@
 
       document.getElementById("clearAdmBtn").addEventListener("click", resetAdmissionForm);
 
-      document.getElementById("admissionForm").addEventListener("submit", function (e) {
+      document.getElementById("admissionForm").addEventListener("submit", async function (e) {
         e.preventDefault();
+        if (!ensureScriptUrl()) return;
+
+        const btn = document.getElementById("saveAdmBtn");
+        btn.disabled = true;
+        setSyncStatus("Saving admission to Google Sheet...");
+
         const student = {
           id: document.getElementById("admStudentId").value,
           date: document.getElementById("admDate").value || todayISO(),
@@ -744,25 +902,42 @@
           photo: currentPhotoData
         };
 
-        state.students.unshift(student);
-        saveState();
-        resetAdmissionForm();
-        alert("Admission saved: " + student.id);
+        try {
+          const res = await apiPost({ action: "addStudent", student });
+          if (res && res.ok) {
+            state.students.unshift(student);
+            renderAll();
+            resetAdmissionForm();
+            setSyncStatus("Admission saved to Google Sheet.");
+            alert("Admission saved: " + student.id);
+          } else {
+            alert("Failed to save admission.");
+          }
+        } catch (err) {
+          alert("Network error while saving admission.");
+        } finally {
+          btn.disabled = false;
+        }
       });
 
-      window.deleteStudent = function (studentId) {
-        if (!confirm("Delete this student?")) return;
-        state.students = state.students.filter(function (s) { return s.id !== studentId; });
-        saveState();
+      window.deleteStudent = async function (studentId) {
+        if (!confirm("Delete this student from Google Sheet?")) return;
+        setSyncStatus("Deleting student...");
+        const res = await apiPost({ action: "deleteStudent", id: studentId });
+        if (res && res.ok) {
+          state.students = state.students.filter(function (s) { return s.id !== studentId; });
+          renderAll();
+          setSyncStatus("Student deleted.");
+        }
       };
 
       function renderStudents() {
         const q = (document.getElementById("studentSearch").value || "").trim().toLowerCase();
         const filtered = state.students.filter(function (s) {
           return (
-            s.id.toLowerCase().includes(q) ||
-            s.name.toLowerCase().includes(q) ||
-            s.mobile.toLowerCase().includes(q)
+            String(s.id).toLowerCase().includes(q) ||
+            String(s.name).toLowerCase().includes(q) ||
+            String(s.mobile).toLowerCase().includes(q)
           );
         });
 
@@ -851,7 +1026,8 @@
         cb.addEventListener("change", computeBill);
       });
 
-      document.getElementById("saveFeeBillBtn").addEventListener("click", function () {
+      document.getElementById("saveFeeBillBtn").addEventListener("click", async function () {
+        if (!ensureScriptUrl()) return;
         const data = computeBill();
         if (!data.stu) {
           alert("Please select a student.");
@@ -862,7 +1038,11 @@
           return;
         }
 
-        state.feeBills.unshift({
+        const btn = document.getElementById("saveFeeBillBtn");
+        btn.disabled = true;
+        setSyncStatus("Saving fees bill to Google Sheet...");
+
+        const bill = {
           billId: "BILL-" + Date.now(),
           date: data.billDate,
           studentId: data.stu.id,
@@ -872,9 +1052,23 @@
           lateFine: data.lateFine,
           discount: data.discount,
           total: data.total
-        });
-        saveState();
-        alert("Fees bill saved.");
+        };
+
+        try {
+          const res = await apiPost({ action: "addBill", bill });
+          if (res && res.ok) {
+            state.feeBills.unshift(bill);
+            renderAll();
+            setSyncStatus("Fees bill saved to Google Sheet.");
+            alert("Fees bill saved.");
+          } else {
+            alert("Failed to save bill.");
+          }
+        } catch (err) {
+          alert("Network error while saving bill.");
+        } finally {
+          btn.disabled = false;
+        }
       });
 
       document.getElementById("printBillBtn").addEventListener("click", function () {
@@ -882,10 +1076,13 @@
         window.print();
       });
 
-      window.deleteFeeBill = function (billId) {
-        if (!confirm("Delete this bill?")) return;
-        state.feeBills = state.feeBills.filter(function (b) { return b.billId !== billId; });
-        saveState();
+      window.deleteFeeBill = async function (billId) {
+        if (!confirm("Delete this bill from Google Sheet?")) return;
+        const res = await apiPost({ action: "deleteBill", billId });
+        if (res && res.ok) {
+          state.feeBills = state.feeBills.filter(function (b) { return b.billId !== billId; });
+          renderAll();
+        }
       };
 
       function renderFeeBills() {
@@ -907,25 +1104,48 @@
         }).join("");
       }
 
-      document.getElementById("expenseForm").addEventListener("submit", function (e) {
+      document.getElementById("expenseForm").addEventListener("submit", async function (e) {
         e.preventDefault();
-        state.expenses.unshift({
+        if (!ensureScriptUrl()) return;
+
+        const btn = document.getElementById("saveExpBtn");
+        btn.disabled = true;
+        setSyncStatus("Saving expense to Google Sheet...");
+
+        const expense = {
           id: "EXP-" + Date.now(),
           date: document.getElementById("expDate").value || todayISO(),
           category: document.getElementById("expCategory").value,
           title: document.getElementById("expTitle").value.trim(),
           amount: Math.max(0, Number(document.getElementById("expAmount").value) || 0)
-        });
-        saveState();
-        document.getElementById("expTitle").value = "";
-        document.getElementById("expAmount").value = "";
-        document.getElementById("expDate").value = todayISO();
+        };
+
+        try {
+          const res = await apiPost({ action: "addExpense", expense });
+          if (res && res.ok) {
+            state.expenses.unshift(expense);
+            renderAll();
+            document.getElementById("expTitle").value = "";
+            document.getElementById("expAmount").value = "";
+            document.getElementById("expDate").value = todayISO();
+            setSyncStatus("Expense saved to Google Sheet.");
+          } else {
+            alert("Failed to save expense.");
+          }
+        } catch (err) {
+          alert("Network error while saving expense.");
+        } finally {
+          btn.disabled = false;
+        }
       });
 
-      window.deleteExpense = function (expId) {
-        if (!confirm("Delete this expense?")) return;
-        state.expenses = state.expenses.filter(function (x) { return x.id !== expId; });
-        saveState();
+      window.deleteExpense = async function (expId) {
+        if (!confirm("Delete this expense from Google Sheet?")) return;
+        const res = await apiPost({ action: "deleteExpense", id: expId });
+        if (res && res.ok) {
+          state.expenses = state.expenses.filter(function (x) { return x.id !== expId; });
+          renderAll();
+        }
       };
 
       document.getElementById("expFilterDate").addEventListener("change", renderExpenses);
@@ -1011,7 +1231,7 @@
           });
         });
 
-        feed.sort(function (a, b) { return b.date.localeCompare(a.date); });
+        feed.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
 
         const recentBody = document.getElementById("dashRecentBody");
         if (!feed.length) {
@@ -1042,27 +1262,6 @@
         URL.revokeObjectURL(url);
       });
 
-      document.getElementById("importJsonInput").addEventListener("change", function (e) {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function () {
-          try {
-            const data = JSON.parse(reader.result);
-            state = {
-              students: Array.isArray(data.students) ? data.students : [],
-              feeBills: Array.isArray(data.feeBills) ? data.feeBills : [],
-              expenses: Array.isArray(data.expenses) ? data.expenses : []
-            };
-            saveState();
-            alert("Backup restored.");
-          } catch (err) {
-            alert("Invalid backup file.");
-          }
-        };
-        reader.readAsText(file);
-      });
-
       document.getElementById("studentSearch").addEventListener("input", renderStudents);
 
       function renderAll() {
@@ -1077,10 +1276,11 @@
       document.getElementById("admDate").value = todayISO();
       document.getElementById("feeBillDate").value = todayISO();
       document.getElementById("expDate").value = todayISO();
-      renderAll();
+
+      if (sessionStorage.getItem(AUTH_KEY) === "1") {
+        showApp();
+      }
     })();
   </script>
 </body>
 </html>
-
-      
