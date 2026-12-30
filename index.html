@@ -134,3 +134,960 @@
       <button id="tab-fees" onclick="showTab('fees')">Fees & Bill</button>
       <button onclick="loadAllData()">Sync Sheet</button>
       <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="statusMsg" class="status-bar"></div>
+
+    <!-- DASHBOARD TAB -->
+    <div id="section-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi credit">
+          <div class="label">Total Credit (Income)</div>
+          <div class="value" id="kpiCredit">₹0</div>
+        </div>
+        <div class="kpi debit">
+          <div class="label">Total Debit (Expense)</div>
+          <div class="value" id="kpiDebit">₹0</div>
+        </div>
+        <div class="kpi balance">
+          <div class="label">Net Balance</div>
+          <div class="value" id="kpiBalance">₹0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Total Students</div>
+          <div class="value" id="kpiStudents">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Recent Transactions (Credit & Debit)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Note</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="recentLedgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEBIT / CREDIT LEDGER TAB -->
+    <div id="section-ledger" class="hidden">
+      <div class="card">
+        <h3>Add Debit / Credit Entry</h3>
+        <form onsubmit="handleLedgerSubmit(event)">
+          <div class="grid">
+            <div>
+              <label>Type</label>
+              <select id="ledType" required>
+                <option value="Credit">Credit (Income / In)</option>
+                <option value="Debit">Debit (Expense / Out)</option>
+              </select>
+            </div>
+            <div>
+              <label>Date</label>
+              <input type="date" id="ledDate" required>
+            </div>
+            <div>
+              <label>Category</label>
+              <select id="ledCategory">
+                <option>Tuition / Fees</option>
+                <option>Admission</option>
+                <option>Rent</option>
+                <option>Salary</option>
+                <option>Electricity / Internet</option>
+                <option>Robotics / Kit</option>
+                <option>Printing / Stationery</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label>Amount (₹)</label>
+              <input type="number" id="ledAmount" min="1" step="any" required placeholder="0">
+            </div>
+            <div class="full">
+              <label>Note / Description</label>
+              <input type="text" id="ledNote" placeholder="e.g. Monthly room rent / Cash deposit">
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" id="ledSaveBtn" class="btn btn-green">Save Entry</button>
+            <button type="button" class="btn btn-blue" onclick="syncFeesToLedger()">Sync Fees & Admissions to Ledger</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>All Ledger Entries</h3>
+        <div class="grid" style="margin-bottom:10px;">
+          <input type="text" id="ledSearch" placeholder="Search category or note..." oninput="renderLedger()">
+          <select id="ledFilterType" onchange="renderLedger()">
+            <option value="ALL">All (Credit & Debit)</option>
+            <option value="Credit">Credit Only</option>
+            <option value="Debit">Debit Only</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Note</th>
+                <th>Amount</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMISSION TAB -->
+    <div id="section-admission" class="hidden">
+      <div class="card">
+        <h3 id="formTitle">Student Admission Form</h3>
+        <form id="admissionForm" onsubmit="handleStudentSubmit(event)">
+          <div class="grid">
+            <div>
+              <label>Auto Student ID</label>
+              <input type="text" id="stuId" readonly style="background:#f1f5f9; font-weight:bold;">
+            </div>
+            <div>
+              <label>Admission Date</label>
+              <input type="date" id="stuDate" required>
+            </div>
+            <div class="full">
+              <label>Student Name</label>
+              <input type="text" id="stuName" required placeholder="Enter full name">
+            </div>
+            <div class="full">
+              <label>Guardian Name</label>
+              <input type="text" id="stuGuardian" required placeholder="Enter guardian name">
+            </div>
+            <div class="full">
+              <label>Mobile Number (10 digits)</label>
+              <input type="tel" id="stuMobile" required pattern="[0-9]{10}" maxlength="10" placeholder="e.g. 9876543210">
+            </div>
+            <div class="full">
+              <label>Address</label>
+              <textarea id="stuAddress" rows="2" placeholder="Full address"></textarea>
+            </div>
+            <div>
+              <label>Admission Fees (₹)</label>
+              <input type="number" id="stuAdmFee" value="0">
+            </div>
+            <div>
+              <label>Monthly Fees (₹)</label>
+              <input type="number" id="stuMonFee" value="0">
+            </div>
+            <div>
+              <label>Discount Fees (₹)</label>
+              <input type="number" id="stuDiscFee" value="0">
+            </div>
+            <div>
+              <label>Student Image (Direct Camera)</label>
+              <input type="file" id="stuPhotoInput" accept="image/*" capture="environment" onchange="previewAndResizeImage(event)">
+            </div>
+            <div class="full" style="display:flex; align-items:center; gap:12px;">
+              <div class="photo-box" id="photoPreview">No Photo</div>
+              <span style="font-size:12px; color:#64748b;">Photo is auto-resized for Google Sheet storage.</span>
+            </div>
+          </div>
+          <div style="margin-top:15px; display:flex; gap:10px;">
+            <button type="submit" id="saveBtn" class="btn btn-green">Save Admission</button>
+            <button type="button" class="btn btn-gray" onclick="resetForm()">Clear</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Students List</h3>
+        <input type="text" id="stuSearch" placeholder="Search by ID, Name, or Mobile..." oninput="renderStudents()">
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Photo</th>
+                <th>ID & Name</th>
+                <th>Guardian & Mobile</th>
+                <th>Fees</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="studentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- FEES & BILL TAB -->
+    <div id="section-fees" class="hidden">
+      <div class="card">
+        <h3>Fees & Bill Entry (Multi-Month Support)</h3>
+        <div style="margin-bottom:12px;">
+          <label>Search Student by Name / ID / Mobile</label>
+          <input type="text" id="feeSearchInput" placeholder="Type student name to search..." oninput="searchStudentForFee()">
+          <div id="feeSearchResults" class="search-results hidden"></div>
+        </div>
+
+        <form onsubmit="handleFeeSubmit(event)">
+          <div class="grid">
+            <div>
+              <label>Student ID</label>
+              <input type="text" id="feeStuId" readonly required style="background:#f1f5f9;">
+            </div>
+            <div>
+              <label>Student Name</label>
+              <input type="text" id="feeStuName" readonly required style="background:#f1f5f9;">
+            </div>
+            <div>
+              <label>Payment Date</label>
+              <input type="date" id="feeDate" required>
+            </div>
+            <div>
+              <label>Per-Month Fee (₹)</label>
+              <input type="number" id="feeAmount" value="0" oninput="calcFeeTotal()">
+            </div>
+            <div class="full">
+              <label>Select Months (ek sathe ekadik mash select korun)</label>
+              <div class="months-grid" id="monthCheckboxes">
+                <label class="month-chip"><input type="checkbox" value="January" onchange="calcFeeTotal()"> January</label>
+                <label class="month-chip"><input type="checkbox" value="February" onchange="calcFeeTotal()"> February</label>
+                <label class="month-chip"><input type="checkbox" value="March" onchange="calcFeeTotal()"> March</label>
+                <label class="month-chip"><input type="checkbox" value="April" onchange="calcFeeTotal()"> April</label>
+                <label class="month-chip"><input type="checkbox" value="May" onchange="calcFeeTotal()"> May</label>
+                <label class="month-chip"><input type="checkbox" value="June" onchange="calcFeeTotal()"> June</label>
+                <label class="month-chip"><input type="checkbox" value="July" onchange="calcFeeTotal()"> July</label>
+                <label class="month-chip"><input type="checkbox" value="August" onchange="calcFeeTotal()"> August</label>
+                <label class="month-chip"><input type="checkbox" value="September" onchange="calcFeeTotal()"> September</label>
+                <label class="month-chip"><input type="checkbox" value="October" onchange="calcFeeTotal()"> October</label>
+                <label class="month-chip"><input type="checkbox" value="November" onchange="calcFeeTotal()"> November</label>
+                <label class="month-chip"><input type="checkbox" value="December" onchange="calcFeeTotal()"> December</label>
+              </div>
+            </div>
+            <div>
+              <label>Late Fine (₹)</label>
+              <input type="number" id="feeFine" value="0" oninput="calcFeeTotal()">
+            </div>
+            <div>
+              <label>Total Payable (₹)</label>
+              <input type="number" id="feeTotal" readonly style="font-weight:bold; background:#f8fafc;">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-green" style="margin-top:12px;">Save Bill & Open Receipt</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Saved Fee Bills</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Bill No</th>
+                <th>Date</th>
+                <th>Student</th>
+                <th>Months</th>
+                <th>Total</th>
+                <th>Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="feeHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL (PDF + IMAGE + SHARE) -->
+<div id="receiptModal" class="hidden">
+  <div class="receipt-wrapper">
+    <div id="receiptCaptureArea" class="receipt-box">
+      <div class="receipt-head">
+        <div>
+          <h2>IQVEDA INDIA</h2>
+          <div style="font-size:12px; color:#64748b;">Official Fee Receipt</div>
+        </div>
+        <div style="text-align:right; font-size:12px;">
+          <div><strong id="recBillNo"></strong></div>
+          <div id="recDate"></div>
+        </div>
+      </div>
+      <div class="receipt-meta">
+        <div><strong>Student ID:</strong> <span id="recStuId"></span></div>
+        <div><strong>Student Name:</strong> <span id="recStuName"></span></div>
+        <div><strong>Guardian / Mobile:</strong> <span id="recGuardian"></span></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Description / Month</th>
+            <th style="text-align:right;">Amount (Rs.)</th>
+          </tr>
+        </thead>
+        <tbody id="recItemsBody"></tbody>
+        <tfoot>
+          <tr>
+            <td><strong>Late Fine</strong></td>
+            <td style="text-align:right;" id="recFine">Rs. 0</td>
+          </tr>
+          <tr>
+            <td><strong>Grand Total</strong></td>
+            <td style="text-align:right; font-size:15px;" id="recTotal"><strong>Rs. 0</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+      <div style="margin-top:14px; font-size:11px; color:#64748b; border-top:1px dashed #cbd5e1; padding-top:8px;">
+        System-generated receipt for IQVEDA INDIA.
+      </div>
+    </div>
+
+    <div class="receipt-actions">
+      <button class="btn btn-blue" onclick="downloadReceiptPDF()">Download PDF</button>
+      <button class="btn btn-amber" onclick="downloadReceiptImage()">Download Image (PNG)</button>
+      <button class="btn btn-green" onclick="shareReceiptFile()">Share to Guardian</button>
+      <button class="btn btn-gray" onclick="closeReceipt()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxl8onyJy2f0-4DYugFuU1SiuaL5RHtjW6cH7ZzNAEHrhhBrOYWpL5glpJDVC3zTQtlCw/exec';
+
+  let students = [];
+  let fees = [];
+  let ledger = [];
+  let isEditMode = false;
+  let currentPhotoBase64 = '';
+  let activeReceiptMeta = { billNo: 'BILL', mobile: '', name: '' };
+
+  window.onload = () => {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('stuDate').value = today;
+    document.getElementById('feeDate').value = today;
+    document.getElementById('ledDate').value = today;
+
+    if (localStorage.getItem('iqveda_admin_logged_in') === 'true') {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      loadAllData();
+    }
+  };
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const u = document.getElementById('loginUser').value.trim();
+    const p = document.getElementById('loginPass').value.trim();
+    const btn = document.getElementById('loginBtn');
+    const errEl = document.getElementById('loginErr');
+    errEl.innerText = '';
+    btn.innerText = 'Checking...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'login', username: u, password: p })
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        localStorage.setItem('iqveda_admin_logged_in', 'true');
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        loadAllData();
+      } else {
+        errEl.innerText = data.message || 'Invalid Username or Password!';
+      }
+    } catch (err) {
+      errEl.innerText = 'Connection error! Deploy setting-e Who has access: Anyone achhe ki na dekhun.';
+    } finally {
+      btn.innerText = 'Login';
+      btn.disabled = false;
+    }
+  }
+
+  function logout() {
+    if (!confirm('Logout from Admin Panel?')) return;
+    localStorage.removeItem('iqveda_admin_logged_in');
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+    document.getElementById('loginPass').value = '';
+  }
+
+  function showTab(tab) {
+    ['dashboard', 'ledger', 'admission', 'fees'].forEach(t => {
+      document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+      document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+    });
+  }
+
+  function setStatus(msg, isError = false) {
+    const el = document.getElementById('statusMsg');
+    el.style.color = isError ? '#dc2626' : '#16a34a';
+    el.innerText = msg;
+  }
+
+  function formatINR(n) {
+    return '₹' + Number(n || 0).toLocaleString('en-IN');
+  }
+
+  function formatReceiptRs(n) {
+    return 'Rs. ' + Number(n || 0).toLocaleString('en-IN');
+  }
+
+  async function loadAllData() {
+    setStatus('Syncing with Google Sheet...');
+    try {
+      const res = await fetch(`${API_URL}?action=getData`);
+      const data = await res.json();
+      if (data.status === 'success') {
+        students = data.students || [];
+        fees = data.fees || [];
+        ledger = data.ledger || [];
+        renderStudents();
+        renderLedger();
+        renderDashboard();
+        renderFeeHistory();
+        if (!isEditMode) generateNextId();
+        setStatus(`Synced! Students: ${students.length} | Bills: ${fees.length} | Ledger: ${ledger.length}`);
+      }
+    } catch (e) {
+      setStatus('Error syncing data. Check API URL.', true);
+    }
+  }
+
+  function getCombinedLedger() {
+    const existingSourceIds = new Set(ledger.map(x => String(x.sourceId || '')));
+    const combined = ledger.map(x => ({ ...x, isAuto: false }));
+
+    students.forEach(s => {
+      const srcId = `ADM-${s.id}`;
+      const amt = Number(s.admissionFee || 0);
+      if (amt > 0 && !existingSourceIds.has(srcId)) {
+        combined.push({
+          id: srcId,
+          date: s.date || '',
+          type: 'Credit',
+          category: 'Admission',
+          note: `${s.name} (${s.id})`,
+          amount: amt,
+          isAuto: true
+        });
+      }
+    });
+
+    fees.forEach(f => {
+      const srcId = `FEE-${f.billNo}`;
+      const amt = Number(f.total || 0);
+      if (amt > 0 && !existingSourceIds.has(srcId)) {
+        combined.push({
+          id: srcId,
+          date: f.date || '',
+          type: 'Credit',
+          category: 'Tuition / Fees',
+          note: `${f.name} (${f.month})`,
+          amount: amt,
+          isAuto: true
+        });
+      }
+    });
+
+    return combined.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  }
+
+  function renderDashboard() {
+    const rows = getCombinedLedger();
+    let totalCredit = 0;
+    let totalDebit = 0;
+    rows.forEach(r => {
+      if (String(r.type).toLowerCase() === 'credit') totalCredit += Number(r.amount || 0);
+      else totalDebit += Number(r.amount || 0);
+    });
+
+    document.getElementById('kpiCredit').innerText = formatINR(totalCredit);
+    document.getElementById('kpiDebit').innerText = formatINR(totalDebit);
+    document.getElementById('kpiBalance').innerText = formatINR(totalCredit - totalDebit);
+    document.getElementById('kpiStudents').innerText = students.length;
+
+    const recentBody = document.getElementById('recentLedgerBody');
+    recentBody.innerHTML = rows.slice(0, 10).map(r => `
+      <tr>
+        <td>${r.date || '-'}</td>
+        <td><span class="${r.type === 'Credit' ? 'badge-credit' : 'badge-debit'}">${r.type}</span></td>
+        <td>${r.category || '-'}</td>
+        <td>${r.note || '-'}</td>
+        <td><strong>${formatINR(r.amount)}</strong></td>
+      </tr>
+    `).join('') || '<tr><td colspan="5">No transactions yet</td></tr>';
+  }
+
+  async function handleLedgerSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('ledSaveBtn');
+    btn.disabled = true;
+    btn.innerText = 'Saving...';
+
+    const payload = {
+      action: 'saveLedger',
+      id: 'LED-' + Date.now(),
+      date: document.getElementById('ledDate').value,
+      type: document.getElementById('ledType').value,
+      category: document.getElementById('ledCategory').value,
+      amount: Number(document.getElementById('ledAmount').value || 0),
+      note: document.getElementById('ledNote').value.trim(),
+      sourceId: ''
+    };
+
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (data.status === 'success') {
+        document.getElementById('ledAmount').value = '';
+        document.getElementById('ledNote').value = '';
+        await loadAllData();
+      } else {
+        alert('Error: ' + (data.message || 'Could not save ledger entry.'));
+      }
+    } catch (err) {
+      alert('Connection error saving ledger entry.');
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Save Entry';
+    }
+  }
+
+  async function syncFeesToLedger() {
+    const existingSourceIds = new Set(ledger.map(x => String(x.sourceId || '')));
+    const toAdd = [];
+
+    students.forEach(s => {
+      const srcId = `ADM-${s.id}`;
+      const amt = Number(s.admissionFee || 0);
+      if (amt > 0 && !existingSourceIds.has(srcId)) {
+        toAdd.push({
+          action: 'saveLedger',
+          id: 'LED-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date: s.date || new Date().toISOString().split('T')[0],
+          type: 'Credit',
+          category: 'Admission',
+          amount: amt,
+          note: `${s.name} (${s.id})`,
+          sourceId: srcId
+        });
+      }
+    });
+
+    fees.forEach(f => {
+      const srcId = `FEE-${f.billNo}`;
+      const amt = Number(f.total || 0);
+      if (amt > 0 && !existingSourceIds.has(srcId)) {
+        toAdd.push({
+          action: 'saveLedger',
+          id: 'LED-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date: f.date || new Date().toISOString().split('T')[0],
+          type: 'Credit',
+          category: 'Tuition / Fees',
+          amount: amt,
+          note: `${f.name} (${f.month})`,
+          sourceId: srcId
+        });
+      }
+    });
+
+    if (toAdd.length === 0) {
+      alert('Sob Admission o Fee Bill itimoddhe Ledger-e Sync kora achhe.');
+      return;
+    }
+
+    setStatus(`Syncing ${toAdd.length} entries to Ledger...`);
+    for (const item of toAdd) {
+      await fetch(API_URL, { method: 'POST', body: JSON.stringify(item) });
+    }
+    await loadAllData();
+    alert(`${toAdd.length}ti entry Ledger-e jog hoyeche.`);
+  }
+
+  function renderLedger() {
+    const q = (document.getElementById('ledSearch').value || '').toLowerCase();
+    const filterType = document.getElementById('ledFilterType').value;
+    const rows = getCombinedLedger().filter(r => {
+      const matchType = filterType === 'ALL' || r.type === filterType;
+      const matchQ = !q ||
+        String(r.category || '').toLowerCase().includes(q) ||
+        String(r.note || '').toLowerCase().includes(q);
+      return matchType && matchQ;
+    });
+
+    const tbody = document.getElementById('ledgerTableBody');
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.date || '-'}</td>
+        <td><span class="${r.type === 'Credit' ? 'badge-credit' : 'badge-debit'}">${r.type}</span></td>
+        <td>${r.category || '-'}</td>
+        <td>${r.note || '-'} ${r.isAuto ? '<small style="color:#64748b;">(Auto)</small>' : ''}</td>
+        <td><strong>${formatINR(r.amount)}</strong></td>
+        <td>
+          ${r.isAuto ? '-' : `<button class="btn btn-red btn-sm" onclick="deleteLedger('${r.id}')">Delete</button>`}
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="6">No entries found</td></tr>';
+  }
+
+  async function deleteLedger(id) {
+    if (!confirm('Delete this ledger entry?')) return;
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteLedger', id })
+    });
+    const data = await res.json();
+    if (data.status === 'success') loadAllData();
+    else alert('Error deleting entry.');
+  }
+
+  function generateNextId() {
+    let maxNum = 0;
+    students.forEach(s => {
+      const m = String(s.id).match(/(\d+)$/);
+      if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+    });
+    const next = String(maxNum + 1).padStart(4, '0');
+    document.getElementById('stuId').value = `IQV-2026-${next}`;
+  }
+
+  function previewAndResizeImage(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxW = 140;
+        const scale = maxW / img.width;
+        canvas.width = maxW;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.65);
+        document.getElementById('photoPreview').innerHTML = `<img src="${currentPhotoBase64}">`;
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderStudents() {
+    const q = document.getElementById('stuSearch').value.toLowerCase();
+    const tbody = document.getElementById('studentTableBody');
+    const filtered = students.filter(s =>
+      s.id.toLowerCase().includes(q) ||
+      s.name.toLowerCase().includes(q) ||
+      s.mobile.includes(q)
+    );
+    tbody.innerHTML = filtered.map(s => `
+      <tr>
+        <td>${s.photo ? `<img src="${s.photo}" class="thumb">` : 'N/A'}</td>
+        <td><strong>${s.id}</strong><br>${s.name}</td>
+        <td>${s.guardian}<br><strong>${s.mobile}</strong></td>
+        <td>Adm: ₹${s.admissionFee}<br>Mon: ₹${s.monthlyFee}<br>Disc: ₹${s.discount}</td>
+        <td>
+          <button class="btn btn-blue btn-sm" onclick="editStudent('${s.id}')">Edit</button><br>
+          <button class="btn btn-red btn-sm" onclick="deleteStudent('${s.id}')">Delete</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function editStudent(id) {
+    const s = students.find(x => x.id === id);
+    if (!s) return;
+    isEditMode = true;
+    document.getElementById('formTitle').innerText = `Edit Student: ${s.id}`;
+    document.getElementById('saveBtn').innerText = 'Update Student';
+    document.getElementById('saveBtn').className = 'btn btn-blue';
+
+    document.getElementById('stuId').value = s.id;
+    document.getElementById('stuDate').value = s.date || new Date().toISOString().split('T')[0];
+    document.getElementById('stuName').value = s.name;
+    document.getElementById('stuGuardian').value = s.guardian;
+    document.getElementById('stuMobile').value = s.mobile;
+    document.getElementById('stuAddress').value = s.address;
+    document.getElementById('stuAdmFee').value = s.admissionFee;
+    document.getElementById('stuMonFee').value = s.monthlyFee;
+    document.getElementById('stuDiscFee').value = s.discount;
+    currentPhotoBase64 = s.photo || '';
+    document.getElementById('photoPreview').innerHTML = s.photo ? `<img src="${s.photo}">` : 'No Photo';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetForm() {
+    isEditMode = false;
+    document.getElementById('admissionForm').reset();
+    document.getElementById('stuDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('formTitle').innerText = 'Student Admission Form';
+    document.getElementById('saveBtn').innerText = 'Save Admission';
+    document.getElementById('saveBtn').className = 'btn btn-green';
+    document.getElementById('photoPreview').innerHTML = 'No Photo';
+    currentPhotoBase64 = '';
+    generateNextId();
+  }
+
+  async function handleStudentSubmit(e) {
+    e.preventDefault();
+    const payload = {
+      action: isEditMode ? 'updateStudent' : 'saveStudent',
+      id: document.getElementById('stuId').value,
+      date: document.getElementById('stuDate').value,
+      name: document.getElementById('stuName').value.trim(),
+      guardian: document.getElementById('stuGuardian').value.trim(),
+      mobile: document.getElementById('stuMobile').value.trim(),
+      address: document.getElementById('stuAddress').value.trim(),
+      admissionFee: document.getElementById('stuAdmFee').value,
+      monthlyFee: document.getElementById('stuMonFee').value,
+      discount: document.getElementById('stuDiscFee').value,
+      photo: currentPhotoBase64
+    };
+
+    setStatus(isEditMode ? 'Updating student...' : 'Saving admission...');
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+    const data = await res.json();
+
+    if (data.status === 'success') {
+      alert(data.message);
+      if (!isEditMode && payload.mobile.length === 10) {
+        const msg = encodeURIComponent(
+          `Welcome to IQVEDA INDIA!\nAdmission Confirmed.\nStudent: ${payload.name}\nID: ${payload.id}\nAdmission Fee: ₹${payload.admissionFee}\nMonthly Fee: ₹${payload.monthlyFee}`
+        );
+        window.open(`https://wa.me/91${payload.mobile}?text=${msg}`, '_blank');
+      }
+      resetForm();
+      loadAllData();
+    } else {
+      alert('Error: ' + data.message);
+    }
+  }
+
+  async function deleteStudent(id) {
+    if (!confirm(`Delete student ${id}?`)) return;
+    setStatus('Deleting...');
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteStudent', studentId: id })
+    });
+    const data = await res.json();
+    if (data.status === 'success') loadAllData();
+  }
+
+  function searchStudentForFee() {
+    const q = document.getElementById('feeSearchInput').value.toLowerCase().trim();
+    const box = document.getElementById('feeSearchResults');
+    if (!q) { box.classList.add('hidden'); return; }
+    const matches = students.filter(s =>
+      s.name.toLowerCase().includes(q) ||
+      s.id.toLowerCase().includes(q) ||
+      s.mobile.includes(q)
+    );
+    if (matches.length === 0) {
+      box.innerHTML = `<div class="search-item">No student found</div>`;
+    } else {
+      box.innerHTML = matches.map(s => `
+        <div class="search-item" onclick="selectStudentForFee('${s.id}')">
+          <strong>${s.name}</strong> (${s.id}) - ${s.mobile} | Mon: ₹${s.monthlyFee}
+        </div>
+      `).join('');
+    }
+    box.classList.remove('hidden');
+  }
+
+  function selectStudentForFee(id) {
+    const s = students.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('feeStuId').value = s.id;
+    document.getElementById('feeStuName').value = s.name;
+    document.getElementById('feeAmount').value = s.monthlyFee;
+    document.getElementById('feeSearchInput').value = `${s.name} (${s.id})`;
+    document.getElementById('feeSearchResults').classList.add('hidden');
+    calcFeeTotal();
+  }
+
+  function getSelectedMonths() {
+    return Array.from(document.querySelectorAll('#monthCheckboxes input[type="checkbox"]:checked'))
+      .map(cb => cb.value);
+  }
+
+  function calcFeeTotal() {
+    const perMonth = Number(document.getElementById('feeAmount').value || 0);
+    const fine = Number(document.getElementById('feeFine').value || 0);
+    const count = Math.max(getSelectedMonths().length, 0);
+    document.getElementById('feeTotal').value = (perMonth * count) + fine;
+  }
+
+  async function handleFeeSubmit(e) {
+    e.preventDefault();
+    const months = getSelectedMonths();
+    if (months.length === 0) {
+      alert('Ontoto ekta month select korun!');
+      return;
+    }
+
+    const perMonth = Number(document.getElementById('feeAmount').value || 0);
+    const fine = Number(document.getElementById('feeFine').value || 0);
+    const total = (perMonth * months.length) + fine;
+
+    const payload = {
+      action: 'saveFee',
+      billNo: 'BILL-' + Date.now().toString().slice(-6),
+      date: document.getElementById('feeDate').value,
+      studentId: document.getElementById('feeStuId').value,
+      name: document.getElementById('feeStuName').value,
+      month: months.join(', '),
+      amount: perMonth * months.length,
+      fine: fine,
+      total: total
+    };
+
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (data.status === 'success') {
+      document.getElementById('feeSearchInput').value = '';
+      document.querySelectorAll('#monthCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = false);
+      document.getElementById('feeFine').value = 0;
+      calcFeeTotal();
+      await loadAllData();
+      openReceipt(payload, months, perMonth);
+    }
+  }
+
+  function renderFeeHistory() {
+    const tbody = document.getElementById('feeHistoryBody');
+    const list = [...fees].reverse();
+    tbody.innerHTML = list.map(f => `
+      <tr>
+        <td><strong>${f.billNo}</strong></td>
+        <td>${f.date || '-'}</td>
+        <td>${f.name} (${f.studentId})</td>
+        <td>${f.month}</td>
+        <td><strong>${formatINR(f.total)}</strong></td>
+        <td><button class="btn btn-blue btn-sm" onclick="openReceiptByBillNo('${f.billNo}')">Receipt</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="6">No bills saved yet</td></tr>';
+  }
+
+  function openReceiptByBillNo(billNo) {
+    const f = fees.find(x => String(x.billNo) === String(billNo));
+    if (!f) return;
+    const months = String(f.month || '').split(',').map(m => m.trim()).filter(Boolean);
+    const perMonth = months.length ? Number(f.amount || 0) / months.length : Number(f.amount || 0);
+    openReceipt(f, months, perMonth);
+  }
+
+  function openReceipt(bill, months, perMonth) {
+    const stu = students.find(s => String(s.id) === String(bill.studentId));
+    activeReceiptMeta = {
+      billNo: bill.billNo || 'BILL',
+      mobile: stu ? String(stu.mobile || '') : '',
+      name: bill.name || ''
+    };
+
+    document.getElementById('recBillNo').innerText = bill.billNo;
+    document.getElementById('recDate').innerText = `Date: ${bill.date}`;
+    document.getElementById('recStuId').innerText = bill.studentId;
+    document.getElementById('recStuName').innerText = bill.name;
+    document.getElementById('recGuardian').innerText = stu ? `${stu.guardian} / ${stu.mobile}` : '-';
+
+    const itemsBody = document.getElementById('recItemsBody');
+    if (months.length > 0) {
+      itemsBody.innerHTML = months.map(m => `
+        <tr>
+          <td>Tuition Fee - ${m}</td>
+          <td style="text-align:right;">${formatReceiptRs(perMonth)}</td>
+        </tr>
+      `).join('');
+    } else {
+      itemsBody.innerHTML = `
+        <tr>
+          <td>Tuition Fee - ${bill.month || '-'}</td>
+          <td style="text-align:right;">${formatReceiptRs(bill.amount)}</td>
+        </tr>
+      `;
+    }
+
+    document.getElementById('recFine').innerText = formatReceiptRs(bill.fine);
+    document.getElementById('recTotal').innerHTML = `<strong>${formatReceiptRs(bill.total)}</strong>`;
+    document.getElementById('receiptModal').classList.remove('hidden');
+  }
+
+  async function renderReceiptCanvas() {
+    const el = document.getElementById('receiptCaptureArea');
+    return await html2canvas(el, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+  }
+
+  async function downloadReceiptImage() {
+    const canvas = await renderReceiptCanvas();
+    const link = document.createElement('a');
+    link.download = `${activeReceiptMeta.billNo}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  async function downloadReceiptPDF() {
+    const canvas = await renderReceiptCanvas();
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageW = pdf.internal.pageSize.getWidth();
+    const margin = 12;
+    const imgW = pageW - margin * 2;
+    const imgH = (canvas.height * imgW) / canvas.width;
+    pdf.addImage(imgData, 'PNG', margin, 14, imgW, imgH);
+    pdf.save(`${activeReceiptMeta.billNo}.pdf`);
+  }
+
+  async function shareReceiptFile() {
+    const canvas = await renderReceiptCanvas();
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], `${activeReceiptMeta.billNo}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            title: `Fee Receipt - ${activeReceiptMeta.billNo}`,
+            text: `IQVEDA INDIA Fee Receipt (${activeReceiptMeta.billNo}) for ${activeReceiptMeta.name}`,
+            files: [file]
+          });
+          return;
+        } catch (e) {}
+      }
+      // Fallback: download image + open WhatsApp chat
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeReceiptMeta.billNo}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      if (activeReceiptMeta.mobile.length === 10) {
+        const msg = encodeURIComponent(`IQVEDA INDIA Fee Receipt (${activeReceiptMeta.billNo}) for ${activeReceiptMeta.name}. Image downloaded.`);
+        window.open(`https://wa.me/91${activeReceiptMeta.mobile}?text=${msg}`, '_blank');
+      }
+    }, 'image/png');
+  }
+
+  function closeReceipt() {
+    document.getElementById('receiptModal').classList.add('hidden');
+  }
+</script>
+</body>
+</html>
