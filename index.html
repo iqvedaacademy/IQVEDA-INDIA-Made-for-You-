@@ -8,7 +8,7 @@
     * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { margin: 0; background: #f1f5f9; color: #1e293b; }
     
-    /* Login Screen Styles */
+    /* Login Screen */
     #loginScreen {
       min-height: 100vh;
       display: flex;
@@ -20,18 +20,18 @@
     .login-card {
       background: #fff;
       width: 100%;
-      max-width: 360px;
+      max-width: 380px;
       padding: 28px 24px;
       border-radius: 12px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
       text-align: center;
     }
-    .login-card h2 { margin: 0 0 6px; color: #0f2942; font-size: 20px; }
-    .login-card p { margin: 0 0 20px; color: #64748b; font-size: 13px; }
+    .login-card h2 { margin: 0 0 6px; color: #0f2942; font-size: 21px; }
+    .login-card p { margin: 0 0 18px; color: #64748b; font-size: 13px; }
     .login-card input { width: 100%; padding: 11px; margin-bottom: 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
     .login-err { color: #dc2626; font-size: 12px; margin-top: 8px; font-weight: 600; }
 
-    /* App Styles */
+    /* Main App */
     header { background: #0f2942; color: #fff; padding: 15px; }
     header h2 { margin: 0 0 4px; font-size: 18px; letter-spacing: 0.5px; }
     header p { margin: 0 0 12px; font-size: 12px; color: #cbd5e1; }
@@ -39,7 +39,7 @@
     .nav button { background: #1e3a5f; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; }
     .nav button.active { background: #facc15; color: #0f2942; font-weight: bold; }
     .nav button.btn-logout { background: #dc2626; color: #fff; font-weight: 600; }
-    .container { max-width: 900px; margin: 15px auto; padding: 0 12px 40px; }
+    .container { max-width: 920px; margin: 15px auto; padding: 0 12px 40px; }
     .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
     .card h3 { margin: 0 0 14px; font-size: 17px; color: #0f2942; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -62,7 +62,7 @@
     .search-item { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; cursor: pointer; font-size: 13px; }
     .search-item:hover { background: #e0f2fe; }
     .thumb { width: 42px; height: 48px; object-fit: cover; border-radius: 4px; border: 1px solid #e2e8f0; }
-    .status-bar { font-size: 12px; color: #16a34a; margin-top: 6px; font-weight: 600; }
+    .status-bar { font-size: 12px; color: #16a34a; margin: 6px 0; font-weight: 600; }
     @media (max-width: 550px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -230,8 +230,7 @@
 </div>
 
 <script>
-  // ⚠️ এখানে আপনার নতুন Google Apps Script Web App URL বসান
-  const API_URL = 'YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxl8onyJy2f0-4DYugFuU1SiuaL5RHtjW6cH7ZzNAEHrhhBrOYWpL5glpJDVC3zTQtlCw/exec';
 
   let students = [];
   let isEditMode = false;
@@ -242,7 +241,6 @@
     document.getElementById('stuDate').value = today;
     document.getElementById('feeDate').value = today;
 
-    // আগে থেকে লগইন করা থাকলে সরাসরি অ্যাপ ওপেন হবে
     if (localStorage.getItem('iqveda_admin_logged_in') === 'true') {
       document.getElementById('loginScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
@@ -254,8 +252,8 @@
     e.preventDefault();
     const u = document.getElementById('loginUser').value.trim();
     const p = document.getElementById('loginPass').value.trim();
-    const errEl = document.getElementById('loginErr');
     const btn = document.getElementById('loginBtn');
+    const errEl = document.getElementById('loginErr');
     errEl.innerText = '';
     btn.innerText = 'Checking...';
     btn.disabled = true;
@@ -275,7 +273,7 @@
         errEl.innerText = data.message || 'Invalid Username or Password!';
       }
     } catch (err) {
-      errEl.innerText = 'Connection error! Check Apps Script URL.';
+      errEl.innerText = 'Connection error! Deploy সেটিংয়ে Who has access: Anyone আছে কি না দেখুন।';
     } finally {
       btn.innerText = 'Login';
       btn.disabled = false;
