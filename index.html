@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
     body { margin: 0; background: #f1f5f9; color: #1e293b; }
-    
+
     /* Login Screen */
     #loginScreen {
       min-height: 100vh;
@@ -39,7 +39,7 @@
     .nav button { background: #1e3a5f; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; font-size: 13px; cursor: pointer; }
     .nav button.active { background: #facc15; color: #0f2942; font-weight: bold; }
     .nav button.btn-logout { background: #dc2626; color: #fff; font-weight: 600; }
-    .container { max-width: 920px; margin: 15px auto; padding: 0 12px 40px; }
+    .container { max-width: 960px; margin: 15px auto; padding: 0 12px 40px; }
     .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
     .card h3 { margin: 0 0 14px; font-size: 17px; color: #0f2942; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -51,7 +51,7 @@
     .btn-blue { background: #2563eb; color: #fff; }
     .btn-red { background: #dc2626; color: #fff; }
     .btn-gray { background: #64748b; color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; margin: 2px 0; display: inline-block; width: 65px; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; margin: 2px 0; display: inline-block; width: 68px; }
     .photo-box { width: 85px; height: 95px; border: 1px dashed #94a3b8; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 11px; color: #64748b; background: #f8fafc; }
     .photo-box img { width: 100%; height: 100%; object-fit: cover; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
@@ -63,6 +63,19 @@
     .search-item:hover { background: #e0f2fe; }
     .thumb { width: 42px; height: 48px; object-fit: cover; border-radius: 4px; border: 1px solid #e2e8f0; }
     .status-bar { font-size: 12px; color: #16a34a; margin: 6px 0; font-weight: 600; }
+
+    /* Dashboard KPI Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .kpi { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-left: 5px solid #0f2942; }
+    .kpi.credit { border-left-color: #16a34a; }
+    .kpi.debit { border-left-color: #dc2626; }
+    .kpi.balance { border-left-color: #2563eb; }
+    .kpi .label { font-size: 12px; color: #64748b; font-weight: 600; }
+    .kpi .value { font-size: 20px; font-weight: 700; margin-top: 4px; color: #0f2942; }
+    .badge-credit { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+    .badge-debit { background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
+
+    @media (max-width: 750px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 550px) { .grid { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -86,9 +99,11 @@
 <div id="mainApp" class="hidden">
   <header>
     <h2>IQVEDA INDIA - DEVELOPMENT</h2>
-    <p>Admission, Fees & Daily Expense Management System (Google Sheet Sync)</p>
+    <p>Dashboard, Admission, Fees & Debit/Credit Ledger (Google Sheet Sync)</p>
     <div class="nav">
-      <button id="tab-admission" class="active" onclick="showTab('admission')">Student Admission</button>
+      <button id="tab-dashboard" class="active" onclick="showTab('dashboard')">Dashboard</button>
+      <button id="tab-ledger" onclick="showTab('ledger')">Debit / Credit</button>
+      <button id="tab-admission" onclick="showTab('admission')">Student Admission</button>
       <button id="tab-fees" onclick="showTab('fees')">Fees & Bill</button>
       <button onclick="loadAllData()">Sync Sheet</button>
       <button class="btn-logout" onclick="logout()">Logout</button>
@@ -98,8 +113,122 @@
   <div class="container">
     <div id="statusMsg" class="status-bar"></div>
 
+    <!-- DASHBOARD TAB -->
+    <div id="section-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi credit">
+          <div class="label">Total Credit (Income)</div>
+          <div class="value" id="kpiCredit">₹0</div>
+        </div>
+        <div class="kpi debit">
+          <div class="label">Total Debit (Expense)</div>
+          <div class="value" id="kpiDebit">₹0</div>
+        </div>
+        <div class="kpi balance">
+          <div class="label">Net Balance</div>
+          <div class="value" id="kpiBalance">₹0</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Total Students</div>
+          <div class="value" id="kpiStudents">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Recent Transactions (Credit & Debit)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Note</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="recentLedgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEBIT / CREDIT LEDGER TAB -->
+    <div id="section-ledger" class="hidden">
+      <div class="card">
+        <h3>Add Debit / Credit Entry</h3>
+        <form onsubmit="handleLedgerSubmit(event)">
+          <div class="grid">
+            <div>
+              <label>Type</label>
+              <select id="ledType" required>
+                <option value="Credit">Credit (Income / In)</option>
+                <option value="Debit">Debit (Expense / Out)</option>
+              </select>
+            </div>
+            <div>
+              <label>Date</label>
+              <input type="date" id="ledDate" required>
+            </div>
+            <div>
+              <label>Category</label>
+              <select id="ledCategory">
+                <option>Tuition / Fees</option>
+                <option>Admission</option>
+                <option>Rent</option>
+                <option>Salary</option>
+                <option>Electricity / Internet</option>
+                <option>Robotics / Kit</option>
+                <option>Printing / Stationery</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label>Amount (₹)</label>
+              <input type="number" id="ledAmount" min="1" step="any" required placeholder="0">
+            </div>
+            <div class="full">
+              <label>Note / Description</label>
+              <input type="text" id="ledNote" placeholder="e.g. Monthly room rent / Cash deposit">
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="submit" id="ledSaveBtn" class="btn btn-green">Save Entry</button>
+            <button type="button" class="btn btn-blue" onclick="syncFeesToLedger()">Sync Fees & Admissions to Ledger</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>All Ledger Entries</h3>
+        <div class="grid" style="margin-bottom:10px;">
+          <input type="text" id="ledSearch" placeholder="Search category or note..." oninput="renderLedger()">
+          <select id="ledFilterType" onchange="renderLedger()">
+            <option value="ALL">All (Credit & Debit)</option>
+            <option value="Credit">Credit Only</option>
+            <option value="Debit">Debit Only</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Note</th>
+                <th>Amount</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <!-- ADMISSION TAB -->
-    <div id="section-admission">
+    <div id="section-admission" class="hidden">
       <div class="card">
         <h3 id="formTitle">Student Admission Form</h3>
         <form id="admissionForm" onsubmit="handleStudentSubmit(event)">
@@ -233,6 +362,8 @@
   const API_URL = 'https://script.google.com/macros/s/AKfycbxl8onyJy2f0-4DYugFuU1SiuaL5RHtjW6cH7ZzNAEHrhhBrOYWpL5glpJDVC3zTQtlCw/exec';
 
   let students = [];
+  let fees = [];
+  let ledger = [];
   let isEditMode = false;
   let currentPhotoBase64 = '';
 
@@ -240,6 +371,7 @@
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('stuDate').value = today;
     document.getElementById('feeDate').value = today;
+    document.getElementById('ledDate').value = today;
 
     if (localStorage.getItem('iqveda_admin_logged_in') === 'true') {
       document.getElementById('loginScreen').classList.add('hidden');
@@ -289,16 +421,20 @@
   }
 
   function showTab(tab) {
-    document.getElementById('section-admission').classList.toggle('hidden', tab !== 'admission');
-    document.getElementById('section-fees').classList.toggle('hidden', tab !== 'fees');
-    document.getElementById('tab-admission').classList.toggle('active', tab === 'admission');
-    document.getElementById('tab-fees').classList.toggle('active', tab === 'fees');
+    ['dashboard', 'ledger', 'admission', 'fees'].forEach(t => {
+      document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+      document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+    });
   }
 
   function setStatus(msg, isError = false) {
     const el = document.getElementById('statusMsg');
     el.style.color = isError ? '#dc2626' : '#16a34a';
     el.innerText = msg;
+  }
+
+  function formatINR(n) {
+    return '₹' + Number(n || 0).toLocaleString('en-IN');
   }
 
   async function loadAllData() {
@@ -308,13 +444,205 @@
       const data = await res.json();
       if (data.status === 'success') {
         students = data.students || [];
+        fees = data.fees || [];
+        ledger = data.ledger || [];
         renderStudents();
+        renderLedger();
+        renderDashboard();
         if (!isEditMode) generateNextId();
-        setStatus(`Synced! Total Students: ${students.length}`);
+        setStatus(`Synced! Students: ${students.length} | Ledger Entries: ${ledger.length}`);
       }
     } catch (e) {
       setStatus('Error syncing data. Check API URL.', true);
     }
+  }
+
+  function getCombinedLedger() {
+    const existingSourceIds = new Set(ledger.map(x => String(x.sourceId || '')));
+    const combined = ledger.map(x => ({ ...x, isAuto: false }));
+
+    students.forEach(s => {
+      const srcId = `ADM-${s.id}`;
+      const amt = Number(s.admissionFee || 0);
+      if (amt > 0 && !existingSourceIds.has(srcId)) {
+        combined.push({
+          id: srcId,
+          date: s.date || '',
+          type: 'Credit',
+          category: 'Admission',
+          note: `${s.name} (${s.id})`,
+          amount: amt,
+          isAuto: true
+        });
+      }
+    });
+
+    fees.forEach(f => {
+      const srcId = `FEE-${f.billNo}`;
+      const amt = Number(f.total || 0);
+      if (amt > 0 && !existingSourceIds.has(srcId)) {
+        combined.push({
+          id: srcId,
+          date: f.date || '',
+          type: 'Credit',
+          category: 'Tuition / Fees',
+          note: `${f.name} (${f.month})`,
+          amount: amt,
+          isAuto: true
+        });
+      }
+    });
+
+    return combined.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  }
+
+  function renderDashboard() {
+    const rows = getCombinedLedger();
+    let totalCredit = 0;
+    let totalDebit = 0;
+    rows.forEach(r => {
+      if (String(r.type).toLowerCase() === 'credit') totalCredit += Number(r.amount || 0);
+      else totalDebit += Number(r.amount || 0);
+    });
+
+    document.getElementById('kpiCredit').innerText = formatINR(totalCredit);
+    document.getElementById('kpiDebit').innerText = formatINR(totalDebit);
+    document.getElementById('kpiBalance').innerText = formatINR(totalCredit - totalDebit);
+    document.getElementById('kpiStudents').innerText = students.length;
+
+    const recentBody = document.getElementById('recentLedgerBody');
+    recentBody.innerHTML = rows.slice(0, 10).map(r => `
+      <tr>
+        <td>${r.date || '-'}</td>
+        <td><span class="${r.type === 'Credit' ? 'badge-credit' : 'badge-debit'}">${r.type}</span></td>
+        <td>${r.category || '-'}</td>
+        <td>${r.note || '-'}</td>
+        <td><strong>${formatINR(r.amount)}</strong></td>
+      </tr>
+    `).join('') || '<tr><td colspan="5">No transactions yet</td></tr>';
+  }
+
+  async function handleLedgerSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('ledSaveBtn');
+    btn.disabled = true;
+    btn.innerText = 'Saving...';
+
+    const payload = {
+      action: 'saveLedger',
+      id: 'LED-' + Date.now(),
+      date: document.getElementById('ledDate').value,
+      type: document.getElementById('ledType').value,
+      category: document.getElementById('ledCategory').value,
+      amount: Number(document.getElementById('ledAmount').value || 0),
+      note: document.getElementById('ledNote').value.trim(),
+      sourceId: ''
+    };
+
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (data.status === 'success') {
+        document.getElementById('ledAmount').value = '';
+        document.getElementById('ledNote').value = '';
+        await loadAllData();
+      } else {
+        alert('Error: ' + (data.message || 'Could not save ledger entry. Code.gs-এ saveLedger আছে কি না দেখুন।'));
+      }
+    } catch (err) {
+      alert('Connection error saving ledger entry.');
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Save Entry';
+    }
+  }
+
+  async function syncFeesToLedger() {
+    const existingSourceIds = new Set(ledger.map(x => String(x.sourceId || '')));
+    const toAdd = [];
+
+    students.forEach(s => {
+      const srcId = `ADM-${s.id}`;
+      const amt = Number(s.admissionFee || 0);
+      if (amt > 0 && !existingSourceIds.has(srcId)) {
+        toAdd.push({
+          action: 'saveLedger',
+          id: 'LED-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date: s.date || new Date().toISOString().split('T')[0],
+          type: 'Credit',
+          category: 'Admission',
+          amount: amt,
+          note: `${s.name} (${s.id})`,
+          sourceId: srcId
+        });
+      }
+    });
+
+    fees.forEach(f => {
+      const srcId = `FEE-${f.billNo}`;
+      const amt = Number(f.total || 0);
+      if (amt > 0 && !existingSourceIds.has(srcId)) {
+        toAdd.push({
+          action: 'saveLedger',
+          id: 'LED-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date: f.date || new Date().toISOString().split('T')[0],
+          type: 'Credit',
+          category: 'Tuition / Fees',
+          amount: amt,
+          note: `${f.name} (${f.month})`,
+          sourceId: srcId
+        });
+      }
+    });
+
+    if (toAdd.length === 0) {
+      alert('সব Admission ও Fee Bill ইতিমধ্যে Ledger-এ Sync করা আছে।');
+      return;
+    }
+
+    setStatus(`Syncing ${toAdd.length} entries to Ledger...`);
+    for (const item of toAdd) {
+      await fetch(API_URL, { method: 'POST', body: JSON.stringify(item) });
+    }
+    await loadAllData();
+    alert(`${toAdd.length}টি এন্ট্রি Ledger-এ যোগ হয়েছে।`);
+  }
+
+  function renderLedger() {
+    const q = (document.getElementById('ledSearch').value || '').toLowerCase();
+    const filterType = document.getElementById('ledFilterType').value;
+    const rows = getCombinedLedger().filter(r => {
+      const matchType = filterType === 'ALL' || r.type === filterType;
+      const matchQ = !q ||
+        String(r.category || '').toLowerCase().includes(q) ||
+        String(r.note || '').toLowerCase().includes(q);
+      return matchType && matchQ;
+    });
+
+    const tbody = document.getElementById('ledgerTableBody');
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.date || '-'}</td>
+        <td><span class="${r.type === 'Credit' ? 'badge-credit' : 'badge-debit'}">${r.type}</span></td>
+        <td>${r.category || '-'}</td>
+        <td>${r.note || '-'} ${r.isAuto ? '<small style="color:#64748b;">(Auto)</small>' : ''}</td>
+        <td><strong>${formatINR(r.amount)}</strong></td>
+        <td>
+          ${r.isAuto ? '-' : `<button class="btn btn-red btn-sm" onclick="deleteLedger('${r.id}')">Delete</button>`}
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="6">No entries found</td></tr>';
+  }
+
+  async function deleteLedger(id) {
+    if (!confirm('Delete this ledger entry?')) return;
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteLedger', id })
+    });
+    const data = await res.json();
+    if (data.status === 'success') loadAllData();
+    else alert('Error deleting entry.');
   }
 
   function generateNextId() {
@@ -448,9 +776,7 @@
       body: JSON.stringify({ action: 'deleteStudent', studentId: id })
     });
     const data = await res.json();
-    if (data.status === 'success') {
-      loadAllData();
-    }
+    if (data.status === 'success') loadAllData();
   }
 
   function searchStudentForFee() {
@@ -509,6 +835,7 @@
     if (data.status === 'success') {
       alert('Fee Bill Saved!');
       document.getElementById('feeSearchInput').value = '';
+      loadAllData();
     }
   }
 </script>
