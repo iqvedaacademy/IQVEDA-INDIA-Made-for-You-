@@ -64,6 +64,15 @@
     .thumb { width: 42px; height: 48px; object-fit: cover; border-radius: 4px; border: 1px solid #e2e8f0; }
     .status-bar { font-size: 12px; color: #16a34a; margin: 6px 0; font-weight: 600; }
 
+    /* Multi-Month Checkboxes */
+    .months-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+    .month-chip {
+      display: flex; align-items: center; gap: 6px;
+      border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 9px;
+      font-size: 13px; font-weight: 500; background: #f8fafc; cursor: pointer;
+    }
+    .month-chip input { width: auto; margin: 0; }
+
     /* Dashboard KPI Cards */
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
     .kpi { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); border-left: 5px solid #0f2942; }
@@ -75,8 +84,30 @@
     .badge-credit { background: #dcfce7; color: #166534; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
     .badge-debit { background: #fee2e2; color: #991b1b; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 11px; }
 
-    @media (max-width: 750px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    /* Printable Receipt Modal */
+    #receiptModal {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999;
+    }
+    .receipt-box {
+      background: #fff; width: 100%; max-width: 540px; border-radius: 10px;
+      padding: 24px; box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+    .receipt-head { display: flex; justify-content: space-between; border-bottom: 2px solid #0f2942; padding-bottom: 10px; margin-bottom: 14px; }
+    .receipt-head h2 { margin: 0; font-size: 18px; color: #0f2942; }
+    .receipt-meta { font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+    .receipt-actions { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+
+    @media (max-width: 750px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .months-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 550px) { .grid { grid-template-columns: 1fr; } }
+
+    @media print {
+      body * { visibility: hidden; }
+      #receiptModal, #receiptModal * { visibility: visible; }
+      #receiptModal { position: static; background: none; padding: 0; }
+      .receipt-box { box-shadow: none; max-width: 100%; padding: 0; }
+      .receipt-actions { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -99,7 +130,7 @@
 <div id="mainApp" class="hidden">
   <header>
     <h2>IQVEDA INDIA - DEVELOPMENT</h2>
-    <p>Dashboard, Admission, Fees & Debit/Credit Ledger (Google Sheet Sync)</p>
+    <p>Dashboard, Admission, Multi-Month Fees & PDF Receipt, Debit/Credit Ledger</p>
     <div class="nav">
       <button id="tab-dashboard" class="active" onclick="showTab('dashboard')">Dashboard</button>
       <button id="tab-ledger" onclick="showTab('ledger')">Debit / Credit</button>
@@ -308,7 +339,7 @@
     <!-- FEES & BILL TAB -->
     <div id="section-fees" class="hidden">
       <div class="card">
-        <h3>Fees & Bill Entry</h3>
+        <h3>Fees & Bill Entry (Multi-Month Support)</h3>
         <div style="margin-bottom:12px;">
           <label>Search Student by Name / ID / Mobile</label>
           <input type="text" id="feeSearchInput" placeholder="Type student name to search..." oninput="searchStudentForFee()">
@@ -326,34 +357,105 @@
               <input type="text" id="feeStuName" readonly required style="background:#f1f5f9;">
             </div>
             <div>
-              <label>Month</label>
-              <select id="feeMonth">
-                <option>January</option><option>February</option><option>March</option>
-                <option>April</option><option>May</option><option>June</option>
-                <option>July</option><option>August</option><option>September</option>
-                <option>October</option><option>November</option><option>December</option>
-              </select>
-            </div>
-            <div>
-              <label>Date</label>
+              <label>Payment Date</label>
               <input type="date" id="feeDate" required>
             </div>
             <div>
-              <label>Monthly Amount (₹)</label>
+              <label>Per-Month Fee (₹)</label>
               <input type="number" id="feeAmount" value="0" oninput="calcFeeTotal()">
+            </div>
+            <div class="full">
+              <label>Select Months (ek sathe ekadik mash select korun)</label>
+              <div class="months-grid" id="monthCheckboxes">
+                <label class="month-chip"><input type="checkbox" value="January" onchange="calcFeeTotal()"> January</label>
+                <label class="month-chip"><input type="checkbox" value="February" onchange="calcFeeTotal()"> February</label>
+                <label class="month-chip"><input type="checkbox" value="March" onchange="calcFeeTotal()"> March</label>
+                <label class="month-chip"><input type="checkbox" value="April" onchange="calcFeeTotal()"> April</label>
+                <label class="month-chip"><input type="checkbox" value="May" onchange="calcFeeTotal()"> May</label>
+                <label class="month-chip"><input type="checkbox" value="June" onchange="calcFeeTotal()"> June</label>
+                <label class="month-chip"><input type="checkbox" value="July" onchange="calcFeeTotal()"> July</label>
+                <label class="month-chip"><input type="checkbox" value="August" onchange="calcFeeTotal()"> August</label>
+                <label class="month-chip"><input type="checkbox" value="September" onchange="calcFeeTotal()"> September</label>
+                <label class="month-chip"><input type="checkbox" value="October" onchange="calcFeeTotal()"> October</label>
+                <label class="month-chip"><input type="checkbox" value="November" onchange="calcFeeTotal()"> November</label>
+                <label class="month-chip"><input type="checkbox" value="December" onchange="calcFeeTotal()"> December</label>
+              </div>
             </div>
             <div>
               <label>Late Fine (₹)</label>
               <input type="number" id="feeFine" value="0" oninput="calcFeeTotal()">
             </div>
-            <div class="full">
+            <div>
               <label>Total Payable (₹)</label>
               <input type="number" id="feeTotal" readonly style="font-weight:bold; background:#f8fafc;">
             </div>
           </div>
-          <button type="submit" class="btn btn-green" style="margin-top:12px;">Save Fee Bill</button>
+          <button type="submit" class="btn btn-green" style="margin-top:12px;">Save Bill & Generate PDF</button>
         </form>
       </div>
+
+      <div class="card">
+        <h3>Saved Fee Bills</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Bill No</th>
+                <th>Date</th>
+                <th>Student</th>
+                <th>Months</th>
+                <th>Total</th>
+                <th>Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="feeHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRINTABLE / PDF RECEIPT MODAL -->
+<div id="receiptModal" class="hidden">
+  <div class="receipt-box">
+    <div class="receipt-head">
+      <div>
+        <h2>IQVEDA INDIA</h2>
+        <div style="font-size:12px; color:#64748b;">Official Fee Receipt</div>
+      </div>
+      <div style="text-align:right; font-size:12px;">
+        <div><strong id="recBillNo"></strong></div>
+        <div id="recDate"></div>
+      </div>
+    </div>
+    <div class="receipt-meta">
+      <div><strong>Student ID:</strong> <span id="recStuId"></span></div>
+      <div><strong>Student Name:</strong> <span id="recStuName"></span></div>
+      <div><strong>Guardian / Mobile:</strong> <span id="recGuardian"></span></div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Description / Month</th>
+          <th style="text-align:right;">Amount (₹)</th>
+        </tr>
+      </thead>
+      <tbody id="recItemsBody"></tbody>
+      <tfoot>
+        <tr>
+          <td><strong>Late Fine</strong></td>
+          <td style="text-align:right;" id="recFine">₹0</td>
+        </tr>
+        <tr>
+          <td><strong>Grand Total</strong></td>
+          <td style="text-align:right; font-size:15px;" id="recTotal"><strong>₹0</strong></td>
+        </tr>
+      </tfoot>
+    </table>
+    <div class="receipt-actions">
+      <button class="btn btn-blue" onclick="window.print()">Download / Print PDF</button>
+      <button class="btn btn-gray" onclick="closeReceipt()">Close</button>
     </div>
   </div>
 </div>
@@ -405,7 +507,7 @@
         errEl.innerText = data.message || 'Invalid Username or Password!';
       }
     } catch (err) {
-      errEl.innerText = 'Connection error! Deploy সেটিংয়ে Who has access: Anyone আছে কি না দেখুন।';
+      errEl.innerText = 'Connection error! Deploy setting-e Who has access: Anyone achhe ki na dekhun.';
     } finally {
       btn.innerText = 'Login';
       btn.disabled = false;
@@ -449,8 +551,9 @@
         renderStudents();
         renderLedger();
         renderDashboard();
+        renderFeeHistory();
         if (!isEditMode) generateNextId();
-        setStatus(`Synced! Students: ${students.length} | Ledger Entries: ${ledger.length}`);
+        setStatus(`Synced! Students: ${students.length} | Bills: ${fees.length} | Ledger: ${ledger.length}`);
       }
     } catch (e) {
       setStatus('Error syncing data. Check API URL.', true);
@@ -547,7 +650,7 @@
         document.getElementById('ledNote').value = '';
         await loadAllData();
       } else {
-        alert('Error: ' + (data.message || 'Could not save ledger entry. Code.gs-এ saveLedger আছে কি না দেখুন।'));
+        alert('Error: ' + (data.message || 'Could not save ledger entry.'));
       }
     } catch (err) {
       alert('Connection error saving ledger entry.');
@@ -596,7 +699,7 @@
     });
 
     if (toAdd.length === 0) {
-      alert('সব Admission ও Fee Bill ইতিমধ্যে Ledger-এ Sync করা আছে।');
+      alert('Sob Admission o Fee Bill itimoddhe Ledger-e Sync kora achhe.');
       return;
     }
 
@@ -605,7 +708,7 @@
       await fetch(API_URL, { method: 'POST', body: JSON.stringify(item) });
     }
     await loadAllData();
-    alert(`${toAdd.length}টি এন্ট্রি Ledger-এ যোগ হয়েছে।`);
+    alert(`${toAdd.length}ti entry Ledger-e jog hoyeche.`);
   }
 
   function renderLedger() {
@@ -811,32 +914,109 @@
     calcFeeTotal();
   }
 
+  function getSelectedMonths() {
+    return Array.from(document.querySelectorAll('#monthCheckboxes input[type="checkbox"]:checked'))
+      .map(cb => cb.value);
+  }
+
   function calcFeeTotal() {
-    const amt = Number(document.getElementById('feeAmount').value || 0);
+    const perMonth = Number(document.getElementById('feeAmount').value || 0);
     const fine = Number(document.getElementById('feeFine').value || 0);
-    document.getElementById('feeTotal').value = amt + fine;
+    const count = Math.max(getSelectedMonths().length, 0);
+    document.getElementById('feeTotal').value = (perMonth * count) + fine;
   }
 
   async function handleFeeSubmit(e) {
     e.preventDefault();
+    const months = getSelectedMonths();
+    if (months.length === 0) {
+      alert('Ontoto ekta month select korun!');
+      return;
+    }
+
+    const perMonth = Number(document.getElementById('feeAmount').value || 0);
+    const fine = Number(document.getElementById('feeFine').value || 0);
+    const total = (perMonth * months.length) + fine;
+
     const payload = {
       action: 'saveFee',
       billNo: 'BILL-' + Date.now().toString().slice(-6),
       date: document.getElementById('feeDate').value,
       studentId: document.getElementById('feeStuId').value,
       name: document.getElementById('feeStuName').value,
-      month: document.getElementById('feeMonth').value,
-      amount: Number(document.getElementById('feeAmount').value || 0),
-      fine: Number(document.getElementById('feeFine').value || 0),
-      total: Number(document.getElementById('feeTotal').value || 0)
+      month: months.join(', '),
+      amount: perMonth * months.length,
+      fine: fine,
+      total: total
     };
+
     const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
     const data = await res.json();
     if (data.status === 'success') {
-      alert('Fee Bill Saved!');
       document.getElementById('feeSearchInput').value = '';
-      loadAllData();
+      document.querySelectorAll('#monthCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = false);
+      document.getElementById('feeFine').value = 0;
+      calcFeeTotal();
+      await loadAllData();
+      openReceipt(payload, months, perMonth);
     }
+  }
+
+  function renderFeeHistory() {
+    const tbody = document.getElementById('feeHistoryBody');
+    const list = [...fees].reverse();
+    tbody.innerHTML = list.map(f => `
+      <tr>
+        <td><strong>${f.billNo}</strong></td>
+        <td>${f.date || '-'}</td>
+        <td>${f.name} (${f.studentId})</td>
+        <td>${f.month}</td>
+        <td><strong>${formatINR(f.total)}</strong></td>
+        <td><button class="btn btn-blue btn-sm" onclick="openReceiptByBillNo('${f.billNo}')">PDF</button></td>
+      </tr>
+    `).join('') || '<tr><td colspan="6">No bills saved yet</td></tr>';
+  }
+
+  function openReceiptByBillNo(billNo) {
+    const f = fees.find(x => String(x.billNo) === String(billNo));
+    if (!f) return;
+    const months = String(f.month || '').split(',').map(m => m.trim()).filter(Boolean);
+    const perMonth = months.length ? Number(f.amount || 0) / months.length : Number(f.amount || 0);
+    openReceipt(f, months, perMonth);
+  }
+
+  function openReceipt(bill, months, perMonth) {
+    const stu = students.find(s => String(s.id) === String(bill.studentId));
+    document.getElementById('recBillNo').innerText = bill.billNo;
+    document.getElementById('recDate').innerText = `Date: ${bill.date}`;
+    document.getElementById('recStuId').innerText = bill.studentId;
+    document.getElementById('recStuName').innerText = bill.name;
+    document.getElementById('recGuardian').innerText = stu ? `${stu.guardian} / ${stu.mobile}` : '-';
+
+    const itemsBody = document.getElementById('recItemsBody');
+    if (months.length > 0) {
+      itemsBody.innerHTML = months.map(m => `
+        <tr>
+          <td>Tuition Fee - ${m}</td>
+          <td style="text-align:right;">${formatINR(perMonth)}</td>
+        </tr>
+      `).join('');
+    } else {
+      itemsBody.innerHTML = `
+        <tr>
+          <td>Tuition Fee - ${bill.month || '-'}</td>
+          <td style="text-align:right;">${formatINR(bill.amount)}</td>
+        </tr>
+      `;
+    }
+
+    document.getElementById('recFine').innerText = formatINR(bill.fine);
+    document.getElementById('recTotal').innerHTML = `<strong>${formatINR(bill.total)}</strong>`;
+    document.getElementById('receiptModal').classList.remove('hidden');
+  }
+
+  function closeReceipt() {
+    document.getElementById('receiptModal').classList.add('hidden');
   }
 </script>
 </body>
